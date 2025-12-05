@@ -304,16 +304,11 @@
     <div id="statusIndicator" class="status" style="display: none;"></div>
 
     <script>
-        // ============ Configuración ============
         const API_URL = 'http://localhost:5000/api';
-        
-        // ============ Estado de la aplicación (inmutable) ============
         let currentBikeId = null;
-        
-        // ============ Funciones Puras ============
-        
+
         const formatPrice = price => `${parseFloat(price).toFixed(2)} €`;
-        
+
         const createBikeCard = bike => `
             <div class="bike-card">
                 <div class="bike-brand">${bike.brand}</div>
@@ -327,133 +322,91 @@
                 </div>
             </div>
         `;
-        
-        const renderBikes = bikes => 
+
+        const renderBikes = bikes =>
             bikes.length === 0
                 ? '<div class="empty-state">📭 No hay bicicletas. ¡Añade la primera!</div>'
                 : bikes.map(createBikeCard).join('');
-        
-        const buildQueryString = (brand, minPrice, maxPrice) => {
-            const params = new URLSearchParams();
-            if (brand) params.append('brand', brand);
-            if (minPrice) params.append('min_price', minPrice);
-            if (maxPrice) params.append('max_price', maxPrice);
-            return params.toString() ? `?${params.toString()}` : '';
-        };
-        
-        // ============ Funciones de API (async/await) ============
-        
-        const handleResponse = async response => {
+
+        async function handleResponse(response) {
             if (!response.ok) {
                 const error = await response.json();
                 throw new Error(error.error || 'Error desconocido');
             }
             return response.json();
-        };
-        
-        const fetchBikes = async (brand = '', minPrice = '', maxPrice = '') => {
-            const queryString = buildQueryString(brand, minPrice, maxPrice);
-            const response = await fetch(`${API_URL}/bikes${queryString}`);
-            return handleResponse(response);
-        };
-        
-        const fetchBikeById = async id => {
-            const response = await fetch(`${API_URL}/bikes/${id}`);
-            return handleResponse(response);
-        };
-        
-        const createBike = async bikeData => {
-            const response = await fetch(`${API_URL}/bikes`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(bikeData)
-            });
-            return handleResponse(response);
-        };
-        
-        const updateBike = async (id, bikeData) => {
-            const response = await fetch(`${API_URL}/bikes/${id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(bikeData)
-            });
-            return handleResponse(response);
-        };
-        
-        const deleteBikeById = async id => {
-            const response = await fetch(`${API_URL}/bikes/${id}`, {
-                method: 'DELETE'
-            });
-            return handleResponse(response);
-        };
-        
-        // ============ Utilidades UI ============
-        
-        const showError = message => {
+        }
+
+        function showError(message) {
             const errorContainer = document.getElementById('errorContainer');
             errorContainer.innerHTML = `<div class="error">⚠️ ${message}</div>`;
             setTimeout(() => errorContainer.innerHTML = '', 5000);
-        };
-        
-        const showStatus = (message, isOk = true) => {
+        }
+
+        function showStatus(message, isOk = true) {
             const status = document.getElementById('statusIndicator');
             status.textContent = message;
             status.className = `status ${isOk ? 'ok' : 'error'}`;
             status.style.display = 'block';
             setTimeout(() => status.style.display = 'none', 3000);
-        };
-        
-        // ============ Funciones principales ============
-        
-        const loadBikes = async () => {
+        }
+
+        async function loadBikes() {
             try {
                 const brand = document.getElementById('searchInput').value;
                 const minPrice = document.getElementById('minPrice').value;
                 const maxPrice = document.getElementById('maxPrice').value;
-                
-                const bikes = await fetchBikes(brand, minPrice, maxPrice);
+
+                const params = new URLSearchParams();
+                if (brand) params.append('brand', brand);
+                if (minPrice) params.append('min_price', minPrice);
+                if (maxPrice) params.append('max_price', maxPrice);
+                const queryString = params.toString() ? `?${params.toString()}` : '';
+
+                const response = await fetch(`${API_URL}/bikes${queryString}`);
+                const bikes = await handleResponse(response);
                 document.getElementById('bikesContainer').innerHTML = renderBikes(bikes);
-                
+
             } catch (error) {
                 showError(`Error al cargar bicicletas: ${error.message}`);
             }
-        };
-        
-        const openAddModal = () => {
+        }
+
+        function openAddModal() {
             currentBikeId = null;
             document.getElementById('modalTitle').textContent = 'Nueva Bicicleta';
             document.getElementById('bikeForm').reset();
             document.getElementById('bikeModal').classList.add('active');
-        };
-        
-        const openEditModal = async id => {
+        }
+
+        async function openEditModal(id) {
             try {
                 currentBikeId = id;
-                const bike = await fetchBikeById(id);
-                
+                const response = await fetch(`${API_URL}/bikes/${id}`);
+                const bike = await handleResponse(response);
+
                 document.getElementById('modalTitle').textContent = 'Editar Bicicleta';
                 document.getElementById('brand').value = bike.brand;
                 document.getElementById('model').value = bike.model;
                 document.getElementById('price').value = bike.price;
                 document.getElementById('stock').value = bike.stock;
                 document.getElementById('description').value = bike.description || '';
-                
+
                 document.getElementById('bikeModal').classList.add('active');
-                
+
             } catch (error) {
                 showError(`Error al cargar bicicleta: ${error.message}`);
             }
-        };
-        
-        const closeModal = () => {
+        }
+
+        function closeModal() {
             document.getElementById('bikeModal').classList.remove('active');
             document.getElementById('bikeForm').reset();
             currentBikeId = null;
-        };
-        
-        const saveBike = async event => {
+        }
+
+        async function saveBike(event) {
             event.preventDefault();
-            
+
             try {
                 const bikeData = {
                     brand: document.getElementById('brand').value,
@@ -462,41 +415,53 @@
                     stock: parseInt(document.getElementById('stock').value),
                     description: document.getElementById('description').value
                 };
-                
+
+                let response;
                 if (currentBikeId) {
-                    await updateBike(currentBikeId, bikeData);
+                    response = await fetch(`${API_URL}/bikes/${currentBikeId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(bikeData)
+                    });
+                    await handleResponse(response);
                     showStatus('✅ Bicicleta actualizada');
                 } else {
-                    await createBike(bikeData);
+                    response = await fetch(`${API_URL}/bikes`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(bikeData)
+                    });
+                    await handleResponse(response);
                     showStatus('✅ Bicicleta creada');
                 }
-                
+
                 closeModal();
                 loadBikes();
-                
+
             } catch (error) {
                 showError(`Error al guardar: ${error.message}`);
             }
-        };
-        
-        const deleteBike = async id => {
+        }
+
+        async function deleteBike(id) {
             if (!confirm('¿Estás seguro de eliminar esta bicicleta?')) return;
-            
+
             try {
-                await deleteBikeById(id);
+                const response = await fetch(`${API_URL}/bikes/${id}`, { method: 'DELETE' });
+                await handleResponse(response);
                 showStatus('✅ Bicicleta eliminada');
                 loadBikes();
-                
+
             } catch (error) {
                 showError(`Error al eliminar: ${error.message}`);
             }
-        };
-        
-        const checkAPIHealth = async () => {
+        }
+
+        async function checkAPIHealth() {
             try {
                 const response = await fetch(`${API_URL}/health`);
                 const data = await response.json();
-                
+
                 if (data.status === 'ok') {
                     showStatus('🟢 API conectada', true);
                 } else {
@@ -505,19 +470,13 @@
             } catch (error) {
                 showStatus('🔴 No se puede conectar a la API', false);
             }
-        };
-        
-        // ============ Event Listeners ============
-        
+        }
+
         document.getElementById('bikeForm').addEventListener('submit', saveBike);
-        
-        // Cerrar modal al hacer clic fuera
         document.getElementById('bikeModal').addEventListener('click', e => {
             if (e.target.id === 'bikeModal') closeModal();
         });
-        
-        // ============ Inicialización ============
-        
+
         document.addEventListener('DOMContentLoaded', () => {
             checkAPIHealth();
             loadBikes();
