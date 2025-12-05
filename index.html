@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚲 Bike Shop - Gestión de Inventario</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --bg-light: #f8fafc;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --text-light: #64748b;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-light);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        input, button, select {
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: var(--primary-dark);
+        }
+
+        button.danger {
+            background: var(--danger);
+        }
+
+        button.danger:hover {
+            background: #b91c1c;
+        }
+
+        .bike-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .bike-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .bike-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .bike-brand {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .bike-model {
+            font-size: 1rem;
+            color: var(--text-light);
+            margin-bottom: 1rem;
+        }
+
+        .bike-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--success);
+            margin-bottom: 0.5rem;
+        }
+
+        .bike-stock {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: var(--bg-light);
+            border-radius: 4px;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        .bike-description {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            min-height: 3rem;
+        }
+
+        .bike-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .bike-actions button {
+            flex: 1;
+            padding: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .error {
+            background: #fee;
+            color: var(--danger);
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .status {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status.ok {
+            background: #dcfce7;
+            color: var(--success);
+        }
+
+        .status.error {
+            background: #fee;
+            color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚲 Bike Shop</h1>
+            <p class="subtitle">Sistema de gestión de inventario - Frontend: Vanilla JS | Backend: Flask+MongoDB</p>
+        </header>
+
+        <div class="controls">
+            <input type="text" id="searchInput" placeholder="Buscar por marca...">
+            <input type="number" id="minPrice" placeholder="Precio mín">
+            <input type="number" id="maxPrice" placeholder="Precio máx">
+            <button onclick="loadBikes()">🔍 Buscar</button>
+            <button onclick="openAddModal()">➕ Nueva Bicicleta</button>
+        </div>
+
+        <div id="errorContainer"></div>
+        <div id="bikesContainer" class="bike-grid"></div>
+    </div>
+
+    <!-- Modal para agregar/editar -->
+    <div id="bikeModal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">Nueva Bicicleta</h2>
+            <form id="bikeForm">
+                <div class="form-group">
+                    <label for="brand">Marca *</label>
+                    <input type="text" id="brand" required>
+                </div>
+                <div class="form-group">
+                    <label for="model">Modelo *</label>
+                    <input type="text" id="model" required>
+                </div>
+                <div class="form-group">
+                    <label for="price">Precio (€) *</label>
+                    <input type="number" id="price" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="stock">Stock *</label>
+                    <input type="number" id="stock" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="description">Descripción</label>
+                    <textarea id="description"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit">💾 Guardar</button>
+                    <button type="button" onclick="closeModal()">❌ Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="statusIndicator" class="status" style="display: none;"></div>
+
+    <script>
+        // ============ Configuración ============
+        const API_URL = 'http://localhost:5000/api';
+        
+        // ============ Estado de la aplicación (inmutable) ============
+        let currentBikeId = null;
+        
+        // ============ Funciones Puras ============
+        
+        const formatPrice = price => `${parseFloat(price).toFixed(2)} €`;
+        
+        const createBikeCard = bike => `
+            <div class="bike-card">
+                <div class="bike-brand">${bike.brand}</div>
+                <div class="bike-model">${bike.model}</div>
+                <div class="bike-price">${formatPrice(bike.price)}</div>
+                <div class="bike-stock">📦 Stock: ${bike.stock} unidades</div>
+                <div class="bike-description">${bike.description || 'Sin descripción'}</div>
+                <div class="bike-actions">
+                    <button onclick="openEditModal('${bike._id}')">✏️ Editar</button>
+                    <button class="danger" onclick="deleteBike('${bike._id}')">🗑️ Eliminar</button>
+                </div>
+            </div>
+        `;
+        
+        const renderBikes = bikes => 
+            bikes.length === 0
+                ? '<div class="empty-state">📭 No hay bicicletas. ¡Añade la primera!</div>'
+                : bikes.map(createBikeCard).join('');
+        
+        const buildQueryString = (brand, minPrice, maxPrice) => {
+            const params = new URLSearchParams();
+            if (brand) params.append('brand', brand);
+            if (minPrice) params.append('min_price', minPrice);
+            if (maxPrice) params.append('max_price', maxPrice);
+            return params.toString() ? `?${params.toString()}` : '';
+        };
+        
+        // ============ Funciones de API (async/await) ============
+        
+        const handleResponse = async response => {
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Error desconocido');
+            }
+            return response.json();
+        };
+        
+        const fetchBikes = async (brand = '', minPrice = '', maxPrice = '') => {
+            const queryString = buildQueryString(brand, minPrice, maxPrice);
+            const response = await fetch(`${API_URL}/bikes${queryString}`);
+            return handleResponse(response);
+        };
+        
+        const fetchBikeById = async id => {
+            const response = await fetch(`${API_URL}/bikes/${id}`);
+            return handleResponse(response);
+        };
+        
+        const createBike = async bikeData => {
+            const response = await fetch(`${API_URL}/bikes`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bikeData)
+            });
+            return handleResponse(response);
+        };
+        
+        const updateBike = async (id, bikeData) => {
+            const response = await fetch(`${API_URL}/bikes/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bikeData)
+            });
+            return handleResponse(response);
+        };
+        
+        const deleteBikeById = async id => {
+            const response = await fetch(`${API_URL}/bikes/${id}`, {
+                method: 'DELETE'
+            });
+            return handleResponse(response);
+        };
+        
+        // ============ Utilidades UI ============
+        
+        const showError = message => {
+            const errorContainer = document.getElementById('errorContainer');
+            errorContainer.innerHTML = `<div class="error">⚠️ ${message}</div>`;
+            setTimeout(() => errorContainer.innerHTML = '', 5000);
+        };
+        
+        const showStatus = (message, isOk = true) => {
+            const status = document.getElementById('statusIndicator');
+            status.textContent = message;
+            status.className = `status ${isOk ? 'ok' : 'error'}`;
+            status.style.display = 'block';
+            setTimeout(() => status.style.display = 'none', 3000);
+        };
+        
+        // ============ Funciones principales ============
+        
+        const loadBikes = async () => {
+            try {
+                const brand = document.getElementById('searchInput').value;
+                const minPrice = document.getElementById('minPrice').value;
+                const maxPrice = document.getElementById('maxPrice').value;
+                
+                const bikes = await fetchBikes(brand, minPrice, maxPrice);
+                document.getElementById('bikesContainer').innerHTML = renderBikes(bikes);
+                
+            } catch (error) {
+                showError(`Error al cargar bicicletas: ${error.message}`);
+            }
+        };
+        
+        const openAddModal = () => {
+            currentBikeId = null;
+            document.getElementById('modalTitle').textContent = 'Nueva Bicicleta';
+            document.getElementById('bikeForm').reset();
+            document.getElementById('bikeModal').classList.add('active');
+        };
+        
+        const openEditModal = async id => {
+            try {
+                currentBikeId = id;
+                const bike = await fetchBikeById(id);
+                
+                document.getElementById('modalTitle').textContent = 'Editar Bicicleta';
+                document.getElementById('brand').value = bike.brand;
+                document.getElementById('model').value = bike.model;
+                document.getElementById('price').value = bike.price;
+                document.getElementById('stock').value = bike.stock;
+                document.getElementById('description').value = bike.description || '';
+                
+                document.getElementById('bikeModal').classList.add('active');
+                
+            } catch (error) {
+                showError(`Error al cargar bicicleta: ${error.message}`);
+            }
+        };
+        
+        const closeModal = () => {
+            document.getElementById('bikeModal').classList.remove('active');
+            document.getElementById('bikeForm').reset();
+            currentBikeId = null;
+        };
+        
+        const saveBike = async event => {
+            event.preventDefault();
+            
+            try {
+                const bikeData = {
+                    brand: document.getElementById('brand').value,
+                    model: document.getElementById('model').value,
+                    price: parseFloat(document.getElementById('price').value),
+                    stock: parseInt(document.getElementById('stock').value),
+                    description: document.getElementById('description').value
+                };
+                
+                if (currentBikeId) {
+                    await updateBike(currentBikeId, bikeData);
+                    showStatus('✅ Bicicleta actualizada');
+                } else {
+                    await createBike(bikeData);
+                    showStatus('✅ Bicicleta creada');
+                }
+                
+                closeModal();
+                loadBikes();
+                
+            } catch (error) {
+                showError(`Error al guardar: ${error.message}`);
+            }
+        };
+        
+        const deleteBike = async id => {
+            if (!confirm('¿Estás seguro de eliminar esta bicicleta?')) return;
+            
+            try {
+                await deleteBikeById(id);
+                showStatus('✅ Bicicleta eliminada');
+                loadBikes();
+                
+            } catch (error) {
+                showError(`Error al eliminar: ${error.message}`);
+            }
+        };
+        
+        const checkAPIHealth = async () => {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                
+                if (data.status === 'ok') {
+                    showStatus('🟢 API conectada', true);
+                } else {
+                    showStatus('🔴 API desconectada', false);
+                }
+            } catch (error) {
+                showStatus('🔴 No se puede conectar a la API', false);
+            }
+        };
+        
+        // ============ Event Listeners ============
+        
+        document.getElementById('bikeForm').addEventListener('submit', saveBike);
+        
+        // Cerrar modal al hacer clic fuera
+        document.getElementById('bikeModal').addEventListener('click', e => {
+            if (e.target.id === 'bikeModal') closeModal();
+        });
+        
+        // ============ Inicialización ============
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAPIHealth();
+            loadBikes();
+        });
+    </script>
+</body>
+</html>
